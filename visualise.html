@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Toyobi Mini Pressure Engine</title>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+<h2>Toyobi Mini Pressure Engine</h2>
+<svg width="1000" height="600"></svg>
+
+<script>
+const svg = d3.select("svg").append("g").attr("transform","translate(40,40)");
+const treeLayout = d3.tree().size([960,560]);
+let previousState = {};
+
+function render(data){
+    svg.selectAll("*").remove();
+    const root = d3.hierarchy(data[0]);
+    treeLayout(root);
+
+    svg.selectAll(".link")
+       .data(root.links())
+       .enter()
+       .append("path")
+       .attr("fill","none")
+       .attr("stroke","#888")
+       .attr("stroke-width",1.5)
+       .attr("d", d3.linkHorizontal().x(d=>d.y).y(d=>d.x));
+
+    const node = svg.selectAll(".node")
+       .data(root.descendants())
+       .enter()
+       .append("g")
+       .attr("transform",d=>`translate(${d.y},${d.x})`);
+
+    node.append("circle")
+        .attr("r", d=>5 + d.data.value)
+        .style("fill", d=>d.data.value>0 ? "#1f77b4":"#ff7f0e");
+
+    node.append("text")
+        .attr("dy",-10)
+        .attr("x",0)
+        .style("text-anchor","middle")
+        .text(d=>d.data.name);
+}
+
+function poll(){
+    fetch("visual_nodes.json")
+        .then(r=>r.json())
+        .then(data=>render(data))
+        .finally(()=>setTimeout(poll,3000));
+}
+
+poll();
+</script>
+</body>
+</html>
